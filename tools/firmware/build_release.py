@@ -17,6 +17,8 @@ pinned, a build that does not reproduce its published hash stops with an error.
 
 --usb-inputs-first builds an experimental variant in
 release/<version>-usb-inputs-first/ without publishing a hosted recipe.
+--usb-mode-switch offers native stereo/multichannel formats and adds a
+MID + LOW hold for a stereo-only fallback, in its own experimental folder.
 """
 import argparse,json
 from build_deployment_probe import ROOT,SOURCE,digest,write_manifest
@@ -26,10 +28,13 @@ import recipe as recipes
 def main():
     a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument('--out',default=str(ROOT/'release'),help='parent folder (default: release/)')
-    a.add_argument('--usb-inputs-first',action='store_true',
+    usb=a.add_mutually_exclusive_group()
+    usb.add_argument('--usb-inputs-first',action='store_true',
                    help='experimental USB capture order: inputs 1-10, then master 11/12; separate output, not published to the browser patcher')
+    usb.add_argument('--usb-mode-switch',action='store_true',
+                     help='experimental automatic stereo/multichannel USB with a MID + LOW stereo-only fallback; restart the mixer to apply a saved change')
     args=a.parse_args()
-    data,wav,report,t=trial('release',usb_inputs_first=args.usb_inputs_first)
+    data,wav,report,t=trial('release',usb_inputs_first=args.usb_inputs_first,usb_mode_switch=args.usb_mode_switch)
     out=(ROOT/args.out)/report['version'];out.mkdir(parents=True,exist_ok=True)
     # From 0.2.0 the firmware writes the pad anchors itself.
     files={'L6.BIN':data} if MODES['release'].get('anchors') else {'L6.BIN':data,'MASTER.WAV':wav}
