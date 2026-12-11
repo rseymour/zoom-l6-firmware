@@ -10,8 +10,11 @@
 #include "master_ref.h"
 #include "stock.h"
 #include "stereo_aux.h"
+#ifdef USB_MODE_SWITCH
+#include "usb_mode.h"
+#endif
 
-#define KEY ((uint32_t (*)(uint32_t))0x80008479u)         /* live key state: 1 pressed */
+#define KEY ((uint32_t (*)(uint32_t))AT(0x80008479u,0x800085a9u))         /* live key state: 1 pressed */
 #define HOLD_TICKS 1500u
 #define ARM_TICKS 1000u       /* switching arms this long after Main first received an event */
 #define GAP_TICKS 500u        /* both keys unseen for longer restarts a hold (a stall may hide a release) */
@@ -19,20 +22,24 @@
                                  25 ms polls, 20-30 ms at 10 ms): a one-off misread does not */
 #define SHOW_TICKS 2000u      /* how long the LEDs show the new state */
 #define RETRY_TICKS 250u      /* the worker repeats its redraw request until Main has done it */
-#define SELECT_LED ((void (*)(uint32_t,uint32_t))0x800075d9u)   /* stock select LED: on/off, steady */
+#define SELECT_LED ((void (*)(uint32_t,uint32_t))AT(0x800075d9u,0x80007669u))   /* stock select LED: on/off, steady */
 #define SELECT_LEDS 9u                                          /* HIGH FREQ MID LOW AUX1 AUX2 EFX PAN LEVEL */
-#define VIEW (*(volatile uint8_t *)0x804430d8u)                 /* stock selected view (sel of the lit LED) */
-#define LED_LOCK (*(volatile uint32_t *)0x80446840u)
-#define LOCK ((uint32_t (*)(uint32_t,uint32_t))0x80076951u)
-#define UNLOCK ((uint32_t (*)(uint32_t,uint32_t,uint32_t,uint32_t))0x800763d9u)
-#define LED(sel) ((volatile uint8_t *)(0x8062939cu+2u*((sel)+0xcu)))   /* select LED: level, mode (1 blinks) */
+#define VIEW (*(volatile uint8_t *)AT(0x804430d8u,0x803300d8u))                 /* stock selected view (sel of the lit LED) */
+#define LED_LOCK (*(volatile uint32_t *)AT(0x80446840u,0x80333840u))
+#define LOCK ((uint32_t (*)(uint32_t,uint32_t))AT(0x80076951u,0x80078011u))
+#define UNLOCK ((uint32_t (*)(uint32_t,uint32_t,uint32_t,uint32_t))AT(0x800763d9u,0x80077a99u))
+#define LED(sel) ((volatile uint8_t *)(AT(0x8062939cu,0x8051639cu)+2u*((sel)+0xcu)))   /* select LED: level, mode (1 blinks) */
 /* Stock recorder state: 1 from record start (ordinary or to a pad) until
  * RecStop has finalized; the RecPlayCtl busy word covers both callbacks. */
 
 /* The holds (constant, with the code) and their state (zeroed globals: the
  * layout carries no initialised data). */
 typedef struct {uint8_t a,b;uint32_t magic;} Pair;
-static const Pair PAIRS[]={{16,17,SA_TOGGLE_MAGIC},{18,19,MR_CHAIN_MAGIC}};   /* AUX1+AUX2, EFX+PAN */
+static const Pair PAIRS[]={{16,17,SA_TOGGLE_MAGIC},{18,19,MR_CHAIN_MAGIC},
+#ifdef USB_MODE_SWITCH
+    {14,15,USB_TOGGLE_MAGIC},   /* MID+LOW */
+#endif
+};
 #define HOLDS (sizeof(PAIRS)/sizeof(PAIRS[0]))
 typedef struct {uint32_t held_since,seen,holding,fired,up;} Hold;
 static Hold holds[HOLDS];
@@ -51,8 +58,8 @@ static int due(uint32_t now) {return showing && (int32_t)(now-shown_at)>=(int32_
  * longest unseen while holding (ms). pd_ring: (tick & 0xffffff) | a<<24 |
  * b<<25 | event<<26 | hold<<30, events 0 key change, 1 start, 2 restart,
  * 3 misread ignored, 4 release, 5 toggle. */
-KEEP uint32_t pd_counts[2][9],pd_ring[32],pd_ring_next,pd_max_interval,pd_first_poll,pd_slow_polls;
-static uint32_t pd_last_poll,pd_keys[2];
+KEEP uint32_t pd_counts[HOLDS][9],pd_ring[32],pd_ring_next,pd_max_interval,pd_first_poll,pd_slow_polls;
+static uint32_t pd_last_poll,pd_keys[HOLDS];
 static void pd_log(uint32_t i,uint32_t event,uint32_t now,uint32_t a,uint32_t b) {
     pd_ring[pd_ring_next++%32u]=(now&0xffffffu)|(a==1)<<24|(b==1)<<25|event<<26|i<<30;
 }
