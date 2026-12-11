@@ -1,23 +1,22 @@
-# Overdub and stereo AUX firmware for the Zoom LiveTrak L6
+# USB input order and stereo recording for the Zoom LiveTrak L6
 
-Unofficial replacement firmware for the original **Zoom LiveTrak L6** (not
-the L6max). It lets you overdub using only the mixer, and adds a stereo AUX
-send you can switch on and off. Version **0.4.0**, made from Zoom's own
-firmware **v1.20**. It has the same features as 0.3.1, which was made from
-v1.10.
+This is a fork of [Thade O'Connor's L6 firmware project](https://github.com/thade/zoom-l6-firmware),
+focused on USB input numbering and stereo recording for the original
+**Zoom LiveTrak L6**, not the L6max. The USB patch builds on Thade's firmware
+research, container tools and emulator tests.
+
+Multichannel USB recording puts inputs 1 through 10 first, followed by
+MASTER L/R on 11/12. When the host selects two-channel USB recording, it
+receives MASTER L/R instead. An app that opens twelve channels but records
+only the first pair still receives inputs 1/2.
 
 This is independent work, not affiliated with or endorsed by Zoom. Zoom's
-firmware is not included. You download it from Zoom, and the
-[patcher page](https://thade.github.io/zoom-l6-firmware/) turns it into the
-new firmware file on your own computer. You can also
-[build it yourself](docs/setup.md).
+firmware is not included. You download it from Zoom and build the patch
+locally.
 
-## Standalone USB build
+## Build the standalone USB firmware
 
-This fork also builds a USB-only patch from Zoom's v1.20 firmware. It puts
-inputs 1 through 10 first in multichannel USB recording, followed by MASTER
-L/R on 11/12. When the host selects two-channel USB recording, it receives
-MASTER L/R instead.
+The standalone build uses Zoom's v1.20 firmware.
 
 The standalone image has no overdub, take history, stereo AUX or button-hold
 additions. USB playback, SD recording and the physical outputs keep their
@@ -43,8 +42,12 @@ On 4 December 2026, the v1.20 USB builds passed the offline checks but had
 not been tested on hardware. The successful iOS and Mac hardware reports
 apply to the earlier v1.10 combined automatic USB build.
 
-The rest of this README describes the combined overdub and stereo AUX
-firmware.
+## Inherited upstream features
+
+Thade's overdub, take history and stereo AUX code remains in this repository
+for the optional combined builds. None of those additions are included in
+the standalone USB image above. The rest of this README describes the
+combined firmware and its installation.
 
 ## What the combined build adds
 
