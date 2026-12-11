@@ -12,7 +12,41 @@ firmware is not included. You download it from Zoom, and the
 new firmware file on your own computer. You can also
 [build it yourself](docs/setup.md).
 
-## What it adds
+## Standalone USB build
+
+This fork also builds a USB-only patch from Zoom's v1.20 firmware. It puts
+inputs 1 through 10 first in multichannel USB recording, followed by MASTER
+L/R on 11/12. When the host selects two-channel USB recording, it receives
+MASTER L/R instead.
+
+The standalone image has no overdub, take history, stereo AUX or button-hold
+additions. USB playback, SD recording and the physical outputs keep their
+stock routing.
+
+Follow [Build from source](docs/setup.md) to prepare Python and obtain Zoom's
+firmware, then run this command from the repository root:
+
+```sh
+python tools/firmware/build_usb_reorder.py --auto-stereo
+```
+
+Use `deployment/usb_reorder_auto_stereo_v120/L6.BIN`. Copy that file to the
+card and follow [Update the mixer](#install), step 3. The browser patcher and
+the default release builder make the combined overdub and stereo AUX image,
+not this standalone image.
+
+On a Mac, select twelve inputs in Audio MIDI Setup if the L6 initially
+appears as stereo. See [USB input order](docs/usb-reorder.md) for format
+choices and testing details.
+
+On 4 December 2026, the v1.20 USB builds passed the offline checks but had
+not been tested on hardware. The successful iOS and Mac hardware reports
+apply to the earlier v1.10 combined automatic USB build.
+
+The rest of this README describes the combined overdub and stereo AUX
+firmware.
+
+## What the combined build adds
 
 - **Your last four takes on the sound pads.** When the *overdub chain* is
   on (hold EFX + PAN), each take you record goes onto pad 1 a few seconds
